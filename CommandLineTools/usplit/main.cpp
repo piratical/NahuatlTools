@@ -5,7 +5,7 @@
 #include <iomanip>
 
 int main(int argc, const char *argv[]){
-	if(argc<3){
+	if(argc<2){
 		std::cerr << "usplit is copyright (c) 2026 by Ed Trager and released under GPL 2.0." << std::endl;
 		std::cerr << "Usage: usplit <-h> -r <number_of_rows_in_each_resulting_file> <file_name> " << std::endl;
     std::cerr << "       Options are as follows following:" << std::endl;
@@ -21,9 +21,9 @@ int main(int argc, const char *argv[]){
 	std::string headerRow;
 	std::string dataRow;
 
-	int maxRowCount  = 10; // This is the default for when `-r` is not specified
+	int maxRowCount  = 10000000; // This is the default for when `-r` is not specified
 
-  int maxFileCount = 20;
+  int maxFileCount = 999;
 
 	std::string inputFileName;
 	//std::string outputFileName;
@@ -49,17 +49,22 @@ int main(int argc, const char *argv[]){
     exit(1);
   }
 
+	// Tell user max number of rows will be in each file:
+  std::cerr << "Maximum number of data rows per file: " << maxRowCount << std::endl;
 	// If the header option, read the header:
 	if( writeHeader ){
 	  std::getline(inputFile,headerRow);
+		std::cerr << "NOTA BENE: The requested header row will increase total rows per file by one." << std::endl;
   }
 
-	for(int fileOrdinal = 1; fileOrdinal <= maxFileCount ; fileOrdinal++){
+	for(int fileOrdinal = 1; !inputFile.eof() && fileOrdinal <= maxFileCount ; fileOrdinal++){
 
 		// Open and write to a file:
 		std::ostringstream outputFileName;
-		outputFileName << inputFileName << "_p" << std::setw(3) << std::setfill('0') << fileOrdinal;
-	  std::ofstream outputFile(outputFileName.str());
+		outputFileName << "part_" << std::setw(3) << std::setfill('0') << fileOrdinal << "_of_" << inputFileName;
+    // Let user know what is happening on the error console:
+    std::cerr << "Creating " << outputFileName.str() << "..." << std::endl;
+		std::ofstream outputFile(outputFileName.str());
 		if (!outputFile.is_open()) {
         std::cerr << "Error opening file: " << outputFileName.str() << std::endl;
         exit(1);
@@ -69,16 +74,18 @@ int main(int argc, const char *argv[]){
     }
 
 		// start loop over inputFile:
-	  for(int i=0; std::getline(inputFile,dataRow) && i < maxRowCount; i++ ){
+	  for(int i=0; i<maxRowCount && std::getline(inputFile,dataRow) ; i++ ){
 		
 		  outputFile << dataRow << std::endl;
 
 		}
     // CLOSE OUTPUT FILE:
 		outputFile.close();
+
 	}
   // CLOSE INPUT FILE:
 	inputFile.close();
+  std::cerr << "Done!" << std::endl;
 
 	return 0;
 }
